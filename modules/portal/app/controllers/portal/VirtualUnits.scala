@@ -1,7 +1,6 @@
 package controllers.portal
 
 import javax.inject._
-import services.cypher.CypherService
 import controllers.AppComponents
 import controllers.base.SearchVC
 import controllers.generic.Search
@@ -21,7 +20,6 @@ case class VirtualUnits @Inject()(
   controllerComponents: ControllerComponents,
   appComponents: AppComponents,
   idGenerator: IdGenerator,
-  cypher: CypherService,
   fc: FacetConfig
 ) extends PortalController
   with Generic[VirtualUnit]
@@ -32,15 +30,13 @@ case class VirtualUnits @Inject()(
 
   // Search the contents of a virtual collection, or a unit within one
   private def searchContents(item: Model, params: SearchParams, paging: PageParams)(implicit request: RequestHeader, userOpt: Option[UserProfile]): Future[SearchResult[(Model, SearchHit)]] =
-    vcSearchFilters(item).flatMap { filters =>
-      find[Model](
-        params = params,
-        paging = paging,
-        filters = filters,
-        entities = List(EntityType.VirtualUnit, EntityType.DocumentaryUnit),
-        facetBuilder = fc.docSearchFacets
-      )
-    }
+    find[Model](
+      params = params,
+      paging = paging,
+      filters = vcSearchFilters(item),
+      entities = List(EntityType.VirtualUnit, EntityType.DocumentaryUnit),
+      facetBuilder = fc.docSearchFacets
+    )
 
   def browseVirtualCollection(id: String, dlid: Option[String]): Action[AnyContent] = GetItemAction(id).async { implicit request =>
     if (isAjax) immediate(Ok(views.html.virtualUnit.itemDetailsVc(

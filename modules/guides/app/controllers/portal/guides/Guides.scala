@@ -322,8 +322,8 @@ case class Guides @Inject()(
     Ok(views.html.guides.timeline(guide, page, guides.findPages(guide)))
   }
 
-  def childItemIds(item: String)(implicit request: RequestHeader): Future[Map[String, Any]] =
-    immediate(Map((SearchVC.descendantFilter(item), ())))
+  def childItemIds(item: String): Map[String, Any] =
+    Map((SearchVC.descendantFilter(item), ()))
 
   /*
    *   Faceted request
@@ -408,8 +408,7 @@ case class Guides @Inject()(
       val facets = request.queryString.getOrElse("kw", Seq.empty).filter(_.nonEmpty)
       if (facets.isEmpty) {
         for {
-          filters <- childItemIds(guide.virtualUnit)
-          result <- findType[DocumentaryUnit](params, paging, filters, sort = SearchSort.Name)
+          result <- findType[DocumentaryUnit](params, paging, childItemIds(guide.virtualUnit), sort = SearchSort.Name)
         } yield Ok(views.html.guides.facet(
           guide,
           GuidePage.faceted,

@@ -11,7 +11,7 @@ import play.api.http.{ContentTypes, HeaderNames}
 import play.api.libs.json._
 import play.api.test.FakeRequest
 import services.data.Constants.DEFAULT_LIST_LIMIT
-import services.search.SearchParams
+import services.search.{SearchConstants, SearchParams}
 import utils.{FieldFilter, PageParams}
 
 
@@ -163,6 +163,14 @@ class ApiV1Spec extends IntegrationTestRunner {
       val search = FakeRequest(apiRoutes.searchIn("r1")).call()
       status(search) must_== OK
       validateJson(contentAsJson(search))
+    }
+
+    "search all levels of virtual collections with a query" in new ITestApp {
+      val search = FakeRequest(GET, apiRoutes.searchIn("vc1").url + "?q=test").call()
+      status(search) must_== OK
+      searchParamBuffer.last.filters.headOption must beSome.which { case (k, _) =>
+        k must contain(SearchConstants.ANCESTOR_IDS)
+      }
     }
 
     "allow searching related items" in new ITestApp {

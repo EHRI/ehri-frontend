@@ -1,7 +1,6 @@
 package controllers.portal
 
 import javax.inject._
-import services.cypher.CypherService
 import controllers.AppComponents
 import controllers.base.SearchVC
 import controllers.generic.Search
@@ -24,7 +23,6 @@ case class Bookmarks @Inject()(
   controllerComponents: ControllerComponents,
   appComponents: AppComponents,
   idGenerator: IdGenerator,
-  cypher: CypherService,
   fc: FacetConfig,
   cache: SyncCacheApi,
 ) extends PortalController
@@ -33,8 +31,10 @@ case class Bookmarks @Inject()(
   private val bmRoutes = controllers.portal.routes.Bookmarks
   private val vuRoutes = controllers.portal.routes.VirtualUnits
 
+  // NB: no hyphen, so that the item's ID, which the backend generates
+  // from this identifier, is the same
   private def defaultBookmarkSetId(implicit user: UserProfile): String =
-    s"${user.id}-bookmarks"
+    s"${user.id}_bookmarks"
 
   private def bookmarkLang(implicit messages: Messages): String =
     i18n.lang2to3lookup.getOrElse(messages.lang.language, i18n.defaultLang)
@@ -97,11 +97,11 @@ case class Bookmarks @Inject()(
   def bookmarkPost(itemId: String, bsId: Option[String] = None): Action[AnyContent] = WithUserAction.async { implicit request =>
 
     def getOrCreateBS(idOpt: Option[String]): Future[VirtualUnit] = {
-      userDataApi.get[VirtualUnit](idOpt.getOrElse(defaultBookmarkSetId)).map { vu =>
-        userDataApi.addReferences[VirtualUnit](vu.id, Seq(itemId))
-        vu
-      } recoverWith {
-        case e: ItemNotFound => userDataApi.create[VirtualUnit, VirtualUnitF](
+      userDataApi.get[VirtualUnit](idOpt.getOrElse(defaultBookmarkSetId)).map(Option(_)).recover {
+        case _: ItemNotFound => None
+      }.flatMap {
+        case Some(vu) => userDataApi.addReferences[VirtualUnit](vu.id, Seq(itemId)).map(_ => vu)
+        case None => userDataApi.create[VirtualUnit, VirtualUnitF](
           item = defaultBookmarkSet(bookmarkLang),
           accessors = Seq(request.user.id),
           params = Map(Constants.ID_PARAM -> Seq(itemId))
@@ -146,8 +146,6 @@ case class Bookmarks @Inject()(
     )
   }
 
-  private def buildFilter(v: VirtualUnit): Map[String, Any] = Map((SearchVC.childFilter(v.id), ()))
-
   private def includedChildren(id: String, parent: Model, params: SearchParams, paging: PageParams = PageParams.empty)(implicit userOpt: Option[UserProfile], req: RequestHeader): Future[SearchResult[(Model, SearchHit)]] = {
     parent match {
       case d: DocumentaryUnit =>
@@ -157,14 +155,13 @@ case class Bookmarks @Inject()(
           params = params,
           entities = List(d.isA),
           facetBuilder = fc.docSearchFacets)
-      case d: VirtualUnit => d.includedUnits match {
-        case _ => find[Model](
-          filters = buildFilter(d),
+      case d: VirtualUnit =>
+        find[Model](
+          filters = Map((SearchVC.childFilter(d.id), ())),
           paging = paging,
           params = params,
           entities = List(EntityType.VirtualUnit, EntityType.DocumentaryUnit),
           facetBuilder = fc.docSearchFacets)
-      }
       case _ => Future.successful(SearchResult.empty)
     }
   }
