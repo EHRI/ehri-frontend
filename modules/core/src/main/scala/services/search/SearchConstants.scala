@@ -161,6 +161,11 @@ object SearchConstants {
   final val ANCESTOR_IDS = "ancestorIds"
 
   /**
+   * The IDs of the units a virtual unit includes.
+   */
+  final val INCLUDED_UNIT_IDS = "includedUnitIds"
+
+  /**
    * Annotator id for notes and links
    */
   final val ANNOTATOR_ID = "annotatorId"
