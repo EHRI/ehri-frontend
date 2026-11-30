@@ -10,7 +10,7 @@ import utils.binders.NamespaceExtractor
 case class PageParams(page: Int = 1, limit: Int = DEFAULT_LIST_LIMIT) extends Ranged {
   def withoutLimit: PageParams = copy(limit = -1)
 
-  def offset: Int = (page - 1) * limit.max(0)
+  def offset: Int = ((page - 1).toLong * limit.max(0)).min(Int.MaxValue - limit.max(0)).toInt
 
   def next: PageParams = copy(page + 1)
 
