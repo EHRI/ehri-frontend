@@ -3,6 +3,7 @@ package controllers.generic
 import controllers.base.CoreActionBuilders
 import models.{ContentType, EntityType, Readable, UserProfile, WithId}
 import play.api.mvc._
+import services.data.Constants.DEFAULT_LIST_LIMIT
 import services.search._
 import utils.{Page, PageParams}
 
@@ -73,7 +74,8 @@ trait Search extends CoreActionBuilders {
 
     SearchQuery(
       params.copy(sort = Some(defaultSortFunction(params, fallback = sort))),
-      paging,
+      // Don't allow unlimited searches, which a negative limit would otherwise request
+      if (paging.limit < 0) paging.copy(limit = DEFAULT_LIST_LIMIT) else paging,
       appliedFacets = appliedFacets,
       facetClasses = facetClasses,
       user = userOpt,

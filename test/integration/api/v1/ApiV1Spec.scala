@@ -10,8 +10,9 @@ import org.json.{JSONObject, JSONTokener}
 import play.api.http.{ContentTypes, HeaderNames}
 import play.api.libs.json._
 import play.api.test.FakeRequest
+import services.data.Constants.DEFAULT_LIST_LIMIT
 import services.search.SearchParams
-import utils.FieldFilter
+import utils.{FieldFilter, PageParams}
 
 
 class ApiV1Spec extends IntegrationTestRunner {
@@ -61,6 +62,13 @@ class ApiV1Spec extends IntegrationTestRunner {
         .withHeaders(HeaderNames.ACCEPT -> (JsonApiV1.JSONAPI_MIMETYPE + ";encoding=utf8"))
         .call()
       status(idx) must_== NOT_ACCEPTABLE
+    }
+
+    "not allow unlimited searches" in new ITestApp {
+      val search = FakeRequest(apiRoutes.search(paging = PageParams(limit = -1))).call()
+      status(search) must_== OK
+      val total = (contentAsJson(search) \ "meta" \ "total").as[Int]
+      (contentAsJson(search) \ "meta" \ "pages").as[Int] must_== (total + DEFAULT_LIST_LIMIT - 1) / DEFAULT_LIST_LIMIT
     }
 
     "allow fetching items" in new ITestApp {

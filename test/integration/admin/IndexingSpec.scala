@@ -31,7 +31,7 @@ class IndexingSpec extends SearchTestRunner {
       val engine = app.injector.instanceOf[SearchEngine]
 
       // Clear the index so we know we're testing against a clean start
-      val query = SearchQuery(paging = PageParams.empty.withoutLimit, mode = SearchMode.DefaultAll)
+      val query = SearchQuery(paging = PageParams.empty, mode = SearchMode.DefaultAll)
       await(mediator.handle.clearAll())
       val check = await(engine.search(query))
       check.page must_== Page.empty[SearchHit]
