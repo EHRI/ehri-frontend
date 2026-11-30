@@ -21,7 +21,7 @@ val projectScalaVersion = "2.13.18"
 val appName = "docview"
 
 val backendVersion = "0.16.0"
-val dataConverterVersion = "2.0.2"
+val dataConverterVersion = "2.1.0"
 val pekkoConnectorsVersion = "1.0.2"
 
 // This prevents a library version incompatibility error between
