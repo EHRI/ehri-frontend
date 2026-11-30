@@ -146,14 +146,7 @@ case class Bookmarks @Inject()(
     )
   }
 
-  private def buildFilter(v: VirtualUnit): Map[String, Any] = {
-    val pq = v.includedUnits.map(_.id)
-    if (pq.isEmpty) Map((s"${SearchConstants.PARENT_ID}:${v.id}", ()))
-    else {
-      val q = s"${SearchConstants.PARENT_ID}:${v.id} OR ${SearchVC.termsFilter(SearchConstants.ITEM_ID, pq)}"
-      Map((q, ()))
-    }
-  }
+  private def buildFilter(v: VirtualUnit): Map[String, Any] = Map((SearchVC.childFilter(v.id), ()))
 
   private def includedChildren(id: String, parent: Model, params: SearchParams, paging: PageParams = PageParams.empty)(implicit userOpt: Option[UserProfile], req: RequestHeader): Future[SearchResult[(Model, SearchHit)]] = {
     parent match {

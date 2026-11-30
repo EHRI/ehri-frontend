@@ -1,6 +1,6 @@
 package controllers.base
 
-import controllers.base.SearchVC.termsFilter
+import controllers.base.SearchVC.{childFilter, descendantFilter}
 import controllers.generic.Search
 import models.{Model, VirtualUnit}
 import play.api.mvc.RequestHeader
@@ -71,10 +71,7 @@ trait SearchVC {
 
   protected def buildDescendentSearchFilter(item: Model): Future[Map[String, Any]] =
     item match {
-      case v: VirtualUnit => vcDescendantIds(item.id).map { seq =>
-        if (seq.isEmpty) Map(ITEM_ID -> "__NO_VALID_ID__")
-        else Map((s"${termsFilter(ITEM_ID, seq)} OR ${termsFilter(ANCESTOR_IDS, seq)}", ()))
-      }
+      case v: VirtualUnit => immediate(Map((descendantFilter(v.id), ())))
       // otherwise, for documentary units, we can just query
       // all ancestors
       case d => immediate(Map((s"$ANCESTOR_IDS:${item.id}", ())))
@@ -82,34 +79,35 @@ trait SearchVC {
 
   protected def buildChildSearchFilter(item: Model): Future[Map[String,Any]] =
     immediate {
-      // Nastiness. We want a Solr query that will allow searching
-      // both the child virtual collections of a VU as well as the
-      // physical documentary units it includes. Since there is no
-      // connection from the DU to VUs it belongs to (and creating
-      // one is not feasible) we need to do this badness:
-      // - load the VU from the graph along with its included DUs
-      // - query for anything that has the VUs parent ID *or* anything
-      // with an itemId among its included DUs
-      import services.search.SearchConstants._
-      logger.debug(s"Building child search for: ${item.id}")
       item match {
-        case v: VirtualUnit =>
-          val pq = v.includedUnits.map(_.id)
-          if (pq.isEmpty) Map((s"$PARENT_ID:${v.id}", ()))
-          else Map((s"$PARENT_ID:${v.id} OR ${termsFilter(ITEM_ID, pq)}", ()))
+        case v: VirtualUnit => Map((childFilter(v.id), ()))
         case d => Map((s"$PARENT_ID:${d.id}", ()))
       }
     }
 }
 
 object SearchVC {
+  private def quote(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+  // A join from the units included by the virtual units matching the query
+  private def includedUnits(to: String, query: String): String =
+    s"({!join from=$INCLUDED_UNIT_IDS to=$to v='${query.replace("\\", "\\\\").replace("'", "\\'")}'})"
+
   /**
-    * A Solr filter matching any of the given values in a field. Unlike
-    * `field:(a b c)` a terms query has no clause limit and is faster for
-    * large sets. It is parenthesised so it can be combined with other clauses.
+    * A Solr filter for the immediate contents of a virtual collection:
+    * its child collections and the units it includes.
     */
-  def termsFilter(field: String, values: Seq[String]): String = {
-    val escaped = values.mkString(",").replace("\\", "\\\\").replace("'", "\\'")
-    s"({!terms f=$field v='$escaped'})"
+  def childFilter(id: String): String =
+    s"$PARENT_ID:${quote(id)} OR ${includedUnits(ITEM_ID, s"$ITEM_ID:${quote(id)}")}"
+
+  /**
+    * A Solr filter for the contents of a virtual collection at any depth:
+    * its descendant collections, the units they or it include, and the
+    * descendants of those units.
+    */
+  def descendantFilter(id: String): String = {
+    val collections = s"$ITEM_ID:${quote(id)} OR $ANCESTOR_IDS:${quote(id)}"
+    s"$ANCESTOR_IDS:${quote(id)} OR ${includedUnits(ITEM_ID, collections)} OR ${includedUnits(ANCESTOR_IDS, collections)}"
   }
 }

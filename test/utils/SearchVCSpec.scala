@@ -5,12 +5,20 @@ import play.api.test.PlaySpecification
 
 class SearchVCSpec extends PlaySpecification {
   "SearchVC" should {
-    "generate parenthesised terms filters" in {
-      SearchVC.termsFilter("itemId", Seq("a", "b")) must_== "({!terms f=itemId v='a,b'})"
+    "generate child filters for virtual collections" in {
+      SearchVC.childFilter("vc1") must_==
+        """parentId:"vc1" OR ({!join from=includedUnitIds to=itemId v='itemId:"vc1"'})"""
     }
 
-    "escape quotes and backslashes in terms filters" in {
-      SearchVC.termsFilter("itemId", Seq("it's", "a\\b")) must_== "({!terms f=itemId v='it\\'s,a\\\\b'})"
+    "generate descendant filters for virtual collections" in {
+      SearchVC.descendantFilter("vc1") must_==
+        """ancestorIds:"vc1" OR """ +
+        """({!join from=includedUnitIds to=itemId v='itemId:"vc1" OR ancestorIds:"vc1"'}) OR """ +
+        """({!join from=includedUnitIds to=ancestorIds v='itemId:"vc1" OR ancestorIds:"vc1"'})"""
+    }
+
+    "escape IDs in virtual collection filters" in {
+      SearchVC.childFilter("it's") must contain("""v='itemId:"it\'s"'""")
     }
   }
 }

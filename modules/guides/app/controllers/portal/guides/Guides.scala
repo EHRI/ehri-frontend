@@ -322,13 +322,8 @@ case class Guides @Inject()(
     Ok(views.html.guides.timeline(guide, page, guides.findPages(guide)))
   }
 
-  def childItemIds(item: String)(implicit request: RequestHeader): Future[Map[String, Any]] = {
-    import SearchConstants._
-    vcDescendantIds(item).map { seq =>
-      if (seq.isEmpty) Map(ITEM_ID -> "__NO_VALID_ID__")
-      else Map((s"${SearchVC.termsFilter(ITEM_ID, seq)} OR ${SearchVC.termsFilter(ANCESTOR_IDS, seq)}", ()))
-    }
-  }
+  def childItemIds(item: String)(implicit request: RequestHeader): Future[Map[String, Any]] =
+    immediate(Map((SearchVC.descendantFilter(item), ())))
 
   /*
    *   Faceted request
