@@ -3,7 +3,7 @@ package controllers.api.v1
 import org.apache.pekko.stream.Materializer
 import auth.handler.AuthHandler
 import controllers.AppComponents
-import controllers.base.{CoreActionBuilders, SearchRelated, SearchVC}
+import controllers.base.{CoreActionBuilders, SearchVC}
 import controllers.generic.Search
 import lifecycle.ItemLifecycle
 import models._
@@ -62,8 +62,7 @@ case class ApiV1 @Inject()(
   dfu: DateFacetUtils
 ) extends CoreActionBuilders
   with Search
-  with SearchVC
-  with SearchRelated {
+  with SearchVC {
 
   protected implicit val cache: SyncCacheApi = appComponents.cacheApi
   protected implicit val conf: AppConfig = appComponents.conf
@@ -459,11 +458,10 @@ case class ApiV1 @Inject()(
       implicit val writer: Writes[Model] = modelWriter(fields)
       userDataApi.getAny[Model](id).flatMap { item =>
         for {
-          ids <- relatedItems(id)
           result <- find[Model](
             params = params,
             paging = paging,
-            idFilters = Some(ids),
+            relatedTo = Some(id),
             entities = entityTypes(`type`),
             facetBuilder = apiSearchFacets(params.facets)
           )

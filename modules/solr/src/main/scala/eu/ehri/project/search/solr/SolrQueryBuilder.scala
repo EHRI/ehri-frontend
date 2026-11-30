@@ -193,6 +193,17 @@ private[solr] object SolrQueryBuilder {
     } else Seq.empty
   }
 
+  // Links are indexed with their targets, so join from links targeting
+  // the item to their other targets
+  def relatedParams(relatedTo: Option[String]): Seq[(String, String)] = relatedTo.toSeq.flatMap { id =>
+    // Quote the ID so no characters in it have special meaning
+    val quoted = "\"" + id.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+    Seq(
+      "fq" -> s"{!join from=$TARGET_IDS to=$ITEM_ID}$TYPE:${EntityType.Link} AND $TARGET_IDS:$quoted",
+      "fq" -> s"-$ITEM_ID:$quoted"
+    )
+  }
+
   def basicParams(queryString: String, paging: PageParams, debug: Boolean, df: String): Seq[(String, String)] = Seq(
     "q" -> queryString,
     "q.op" -> "or",
@@ -357,6 +368,7 @@ case class SolrQueryBuilder @Inject()(config: Configuration) extends QueryBuilde
       latLngParams(query.params.latLng),
       accessFilterParams(query.user),
       idFilterParams(query.withinIds.toSeq.flatten),
+      relatedParams(query.relatedTo),
       excludeFilterParams(query.params.excludes),
       extraFilterParams(query.filters.toSeq),
       query.extraParams.map(kp => kp._1 -> kp._2.toString).toSeq,

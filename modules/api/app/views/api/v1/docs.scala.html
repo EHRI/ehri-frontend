@@ -56,10 +56,10 @@
     </div>
 }
 
-@itemIdField(prefix: String) = {
+@itemIdField(prefix: String, id: String = "us-005578") = {
     <div class="form-field">
         <label class="form-label" for="@prefix-id">Type an item's ID:</label>
-        <input class="input-sm form-control" placeholder="Query" type="text" name="id" id="@prefix-id" value="us-005578">
+        <input class="input-sm form-control" placeholder="Query" type="text" name="id" id="@prefix-id" value="@id">
     </div>
 }
 
@@ -231,7 +231,7 @@
 
             <h4>Test it!</h4>
             @helper.form(controllers.api.v1.routes.ApiV1.related("{id}"), attrs._class -> "api-example-form") {
-                @itemIdField("api-example-item-related")
+                @itemIdField("api-example-item-related", "ehri_terms-518")
                 <div class="api-example-form-controls">
                     @searchForm("api-example-item-related")
                 </div>
@@ -244,7 +244,7 @@
             <br>
             <p>Run it as a curl command:</p>
             @views.html.api.helpers.curlField("item-related-curl") {
-                curl "@controllers.api.v1.routes.ApiV1.related("us-005578").absoluteURL(conf.https)"
+                curl "@controllers.api.v1.routes.ApiV1.related("ehri_terms-518").absoluteURL(conf.https)"
             }
             <hr>
         </div>

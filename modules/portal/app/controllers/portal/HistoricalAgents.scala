@@ -1,6 +1,5 @@
 package controllers.portal
 
-import org.apache.pekko.stream.Materializer
 import controllers.AppComponents
 import controllers.generic.Search
 import controllers.portal.base.{Generic, PortalController, Related}
@@ -8,7 +7,6 @@ import controllers.portal.base.{Generic, PortalController, Related}
 import javax.inject.{Inject, Singleton}
 import models.{EntityType, HistoricalAgent, Model}
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
-import services.cypher.CypherService
 import services.search.{SearchParams, SearchSort}
 import utils.PageParams
 
@@ -17,9 +15,8 @@ import utils.PageParams
 case class HistoricalAgents @Inject()(
   controllerComponents: ControllerComponents,
   appComponents: AppComponents,
-  cypher: CypherService,
   fc: FacetConfig
-)(implicit val mat: Materializer)
+)
   extends PortalController
   with Generic[HistoricalAgent]
   with Related[HistoricalAgent]
@@ -35,9 +32,9 @@ case class HistoricalAgents @Inject()(
   }
 
   def browse(id: String, params: SearchParams, paging: PageParams): Action[AnyContent] = GetItemRelatedAction(id).async { implicit request =>
-    find[Model](params, paging, idFilters = Some(request.links), sort = SearchSort.Name, facetBuilder = fc.relatedSearchFacets).map { result =>
+    find[Model](params, paging, relatedTo = Some(id), sort = SearchSort.Name, facetBuilder = fc.relatedSearchFacets).map { result =>
       Ok(views.html.historicalAgent.show(request.item, request.annotations, result,
-        portalAgentRoutes.browse(id), request.watched, request.links.nonEmpty))
+        portalAgentRoutes.browse(id), request.watched, hasRelated(result)))
     }
   }
 

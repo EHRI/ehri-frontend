@@ -12,6 +12,8 @@ case class SearchQuery(
   paging: PageParams = PageParams.empty,
   filters: Map[String, Any] = Map.empty,
   withinIds: Option[Seq[String]] = None,
+  // Restrict results to items linked to the one with this ID
+  relatedTo: Option[String] = None,
   appliedFacets: Seq[AppliedFacet] =  Seq.empty,
   facetClasses: Seq[FacetClass[Facet]] = Seq.empty,
   extraParams: Map[String, Any] = Map.empty,
