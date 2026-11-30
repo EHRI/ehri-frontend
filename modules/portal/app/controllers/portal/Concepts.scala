@@ -1,6 +1,5 @@
 package controllers.portal
 
-import org.apache.pekko.stream.Materializer
 
 import javax.inject.{Inject, Singleton}
 import controllers.AppComponents
@@ -8,7 +7,6 @@ import controllers.generic.Search
 import controllers.portal.base.{Generic, PortalController, Related}
 import models.{Concept, Model}
 import play.api.mvc.{Action, AnyContent, ControllerComponents, RequestHeader}
-import services.cypher.CypherService
 import services.search._
 import utils.PageParams
 
@@ -17,9 +15,8 @@ import utils.PageParams
 case class Concepts @Inject()(
   controllerComponents: ControllerComponents,
   appComponents: AppComponents,
-  cypher: CypherService,
   fc: FacetConfig
-)(implicit val mat: Materializer)
+)
   extends PortalController
   with Generic[Concept]
   with Related[Concept]
@@ -38,11 +35,11 @@ case class Concepts @Inject()(
   }
 
   def browse(id: String, dlid: Option[String], params: SearchParams, paging: PageParams): Action[AnyContent] = GetItemRelatedAction(id).async { implicit request =>
-    find[Model](params, paging, idFilters = Some(request.links), sort = SearchSort.Name, facetBuilder = fc.relatedSearchFacets).map { result =>
+    find[Model](params, paging, relatedTo = Some(id), sort = SearchSort.Name, facetBuilder = fc.relatedSearchFacets).map { result =>
       if (isAjax) Ok(views.html.common.search.searchItemList(result, request.watched))
         .withHeaders("more" -> result.page.hasMore.toString)
       else Ok(views.html.concept.show(request.item, request.annotations, result,
-        portalConceptRoutes.browse(id, dlid), request.watched, dlid, request.links.nonEmpty))
+        portalConceptRoutes.browse(id, dlid), request.watched, dlid, hasRelated(result)))
     }
   }
 

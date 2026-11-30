@@ -90,6 +90,11 @@ object SearchConstants {
   final val ITEM_ID = "itemId"
 
   /**
+   * The IDs of the items a link or annotation targets.
+   */
+  final val TARGET_IDS = "targetIds"
+
+  /**
    * The field referring to the database internal representation
    * of the item.
    */

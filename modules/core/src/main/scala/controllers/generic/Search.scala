@@ -92,6 +92,7 @@ trait Search extends CoreActionBuilders {
     * @param extra        An arbitrary set of key/value parameters
     * @param sort         The default ordering
     * @param idFilters    Additional ID filters
+    * @param relatedTo    Restrict results to items linked to this ID
     * @param entities     A list of entities to limit the search to
     * @param facetBuilder A function to create the set of facets
     *                     from the incoming request
@@ -109,12 +110,14 @@ trait Search extends CoreActionBuilders {
     entities: Seq[EntityType.Value] = Nil,
     facetBuilder: FacetBuilder = emptyFacets,
     mode: SearchMode.Value = SearchMode.DefaultAll,
-    resolverOpt: Option[SearchItemResolver] = None)(
+    resolverOpt: Option[SearchItemResolver] = None,
+    relatedTo: Option[String] = None)(
     implicit request: RequestHeader, userOpt: Option[UserProfile], rd: Readable[MT]): Future[SearchResult[(MT, SearchHit)]] = {
 
     val query = queryFromRequest(params.copy(entities = entities), paging, sort, facetBuilder).copy(
       filters = filters,
       withinIds = idFilters,
+      relatedTo = relatedTo,
       extraParams = extra,
       mode = mode
     )

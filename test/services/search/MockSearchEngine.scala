@@ -92,11 +92,24 @@ case class MockSearchEngine @Inject()(
     }
   }
 
+  // The other targets of links that target the given item
+  private def relatedIds(relatedTo: Option[String], userOpt: Option[UserProfile]): Future[Option[Seq[String]]] =
+    relatedTo.map { id =>
+      handle(userOpt).links[Link](id).map { links =>
+        Some(links.items.flatMap(_.targets.map(_.id)).filterNot(_ == id).distinct)
+      }
+    }.getOrElse(Future.successful(None))
+
   override def search(query: SearchQuery): Future[SearchResult[SearchHit]] = {
     paramLog.log(ParamLog(query.params, query.appliedFacets, query.facetClasses, query.filters))
-    lookupItems(query.params.entities, query.user).map { items =>
+    for {
+      items <- lookupItems(query.params.entities, query.user)
+      related <- relatedIds(query.relatedTo, query.user)
+    } yield {
       val hits = items.map(modelToSearchHit)
-      val withIds = hits.filter(h => query.withinIds.isEmpty || query.withinIds.toSeq.flatten.contains(h.itemId))
+      val withIds = hits
+        .filter(h => query.withinIds.isEmpty || query.withinIds.toSeq.flatten.contains(h.itemId))
+        .filter(h => related.forall(_.contains(h.itemId)))
       SearchResult(
         page = Page(
           offset = query.paging.offset,

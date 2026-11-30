@@ -81,6 +81,15 @@ class SolrQueryBuilderSpec extends PlaySpecification {
       SolrQueryBuilder.idFilterParams(Seq.empty) must beEmpty
     }
 
+    "generate related item filters as a join from links" in {
+      SolrQueryBuilder.relatedParams(Some("c1")) must_== Seq(
+        "fq" -> "{!join from=targetIds to=itemId}type:Link AND targetIds:\"c1\"",
+        "fq" -> "-itemId:\"c1\""
+      )
+      SolrQueryBuilder.relatedParams(Some("a/\"b")).head._2 must endWith("targetIds:\"a/\\\"b\"")
+      SolrQueryBuilder.relatedParams(None) must beEmpty
+    }
+
     "handle string escaping" in {
       SolrQueryBuilder.escape("\"[]\\") must equalTo("\\\"\\[\\]\\\\")
     }
