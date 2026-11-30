@@ -1,5 +1,0 @@
-@(item: Model, link: Call)(implicit userOpt: Option[UserProfile], request: RequestHeader, prefs: SessionPrefs, conf: AppConfig, messages: Messages, flash: Flash)
-
-@item match {
-    case d: Holder[_] => {@views.html.common.childItemLink(d, link)}
-}
