@@ -18,7 +18,6 @@ import play.api.libs.ws.WSClient
 import play.api.mvc._
 import services.RateLimitChecker
 import services.accounts.AccountManager
-import services.cypher.CypherService
 import services.data._
 import services.datamodel.EntityTypeMetadataService
 import services.redirects.MovedPageLookup
@@ -55,7 +54,6 @@ case class ApiV1 @Inject()(
   controllerComponents: ControllerComponents,
   appComponents: AppComponents,
   ws: WSClient,
-  cypher: CypherService,
   rateLimits: RateLimitChecker,
   pageRelocator: MovedPageLookup,
   mat: Materializer,
@@ -343,7 +341,7 @@ case class ApiV1 @Inject()(
       (if (!hasActiveQuery(request)) Map(SearchConstants.TOP_LEVEL -> true)
       else Map.empty[String, Any]) ++ Map(SearchConstants.HOLDER_ID -> item.id))
     case _: Country => immediate(Map(SearchConstants.COUNTRY_CODE -> item.id))
-    case vc: VirtualUnit => buildChildSearchFilter(vc)
+    case vc: VirtualUnit => immediate(vcSearchFilters(vc))
     case _ => immediate(
       if (!hasActiveQuery(request)) Map(SearchConstants.PARENT_ID -> item.id)
       else Map(SearchConstants.ANCESTOR_IDS -> item.id))

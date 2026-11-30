@@ -1,8 +1,9 @@
 package integration.portal
 
 import helpers.IntegrationTestRunner
-import models.BookmarkSet
+import models.{BookmarkSet, VirtualUnit}
 import play.api.test.FakeRequest
+import services.data.DataUser
 
 
 class BookmarksSpec extends IntegrationTestRunner {
@@ -20,12 +21,15 @@ class BookmarksSpec extends IntegrationTestRunner {
       val bookmark1 = FakeRequest(bmRoutes.bookmarkPost("c1"))
         .withUser(privilegedUser).withCsrf.call()
       status(bookmark1) must equalTo(SEE_OTHER)
-      val defId: String = s"${privilegedUser.id}-bookmarks"
+      val defId: String = s"${privilegedUser.id}_bookmarks"
       redirectLocation(bookmark1) must equalTo(Some(bmRoutes.listBookmarkSets().url))
 
-      val bookmark2 = FakeRequest(bmRoutes.bookmark("c2", Some(defId)))
+      val bookmark2 = FakeRequest(bmRoutes.bookmarkPost("c2", Some(defId)))
         .withUser(privilegedUser).withCsrf.call()
-      redirectLocation(bookmark1) must equalTo(Some(bmRoutes.listBookmarkSets().url))
+      redirectLocation(bookmark2) must equalTo(Some(bmRoutes.listBookmarkSets().url))
+
+      implicit val apiUser: DataUser = DataUser(Some(privilegedUser.id))
+      await(dataApi.get[VirtualUnit](defId)).includedUnits.map(_.id) must containTheSameElementsAs(Seq("c1", "c2"))
     }
 
     "create a named bookmark set when bookmarking an item" in new ITestApp {

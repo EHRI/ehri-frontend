@@ -9,7 +9,6 @@ import play.api.data.Form
 import play.api.data.Forms._
 import play.api.i18n.Messages
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
-import services.cypher.CypherService
 import services.data.{DataHelpers, IdGenerator, ItemNotFound}
 import services.search._
 import utils.{PageParams, RangeParams}
@@ -26,7 +25,6 @@ case class VirtualUnits @Inject()(
   appComponents: AppComponents,
   dataHelpers: DataHelpers,
   idGenerator: IdGenerator,
-  cypher: CypherService,
 ) extends AdminController
   with Read[VirtualUnit]
   with Visibility[VirtualUnit]
@@ -85,12 +83,6 @@ case class VirtualUnits @Inject()(
 
   private val vuRoutes = controllers.virtual.routes.VirtualUnits
 
-  def contentsOf(id: String): Action[AnyContent] = Action.async { implicit request =>
-    vcDescendantIds(id).map { seq =>
-      Ok(play.api.libs.json.Json.toJson(seq))
-    }
-  }
-
   def search(params: SearchParams, paging: PageParams): Action[AnyContent] = OptionalUserAction.async { implicit request =>
     // What filters we gonna use? How about, only list stuff here that
     // has no parent items - UNLESS there's a query, in which case we're
@@ -105,8 +97,7 @@ case class VirtualUnits @Inject()(
 
   def get(id: String, dlid: Option[String], params: SearchParams, paging: PageParams): Action[AnyContent] = ItemMetaAction(id).async { implicit request =>
     for {
-      filters <- vcSearchFilters(request.item)
-      result <- find[Model](params, paging, filters = filters,
+      result <- find[Model](params, paging, filters = vcSearchFilters(request.item),
         entities = List(EntityType.VirtualUnit, EntityType.DocumentaryUnit), facetBuilder = entityFacets)
     } yield {
       if (isAjax) Ok(views.html.admin.search.inlineItemList(result))
@@ -128,8 +119,7 @@ case class VirtualUnits @Inject()(
       path <- pathF
       links <- linksF
       annotations <- annsF
-      filters <- vcSearchFilters(item)
-      children <- find[Model](params, paging, filters = filters,
+      children <- find[Model](params, paging, filters = vcSearchFilters(item),
         entities = List(EntityType.VirtualUnit, EntityType.DocumentaryUnit), facetBuilder = entityFacets)
     } yield Ok(views.html.admin.virtualUnit.showVc(
       item, children,
