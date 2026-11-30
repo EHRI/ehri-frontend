@@ -34,18 +34,15 @@ case class Vocabularies @Inject()(
 
   private val portalVocabRoutes = controllers.portal.routes.Vocabularies
   private val promotedFilter = Map("fq" -> "promotionScore:[1 TO *]")
+  private val promotedHolderFilter = Map("fq" -> s"{!join from=$ITEM_ID to=$HOLDER_ID}promotionScore:[1 TO *]")
 
   def searchAll(params: SearchParams, paging: PageParams): Action[AnyContent] = UserBrowseAction.async { implicit request =>
-    // This is a bit confusing: if there's not query we just list the promoted vocabularies.
-    // If there is a query we have to fetch the promoted vocabularies and then run the search
-    // of items *held by* those vocabs.
+    // This is a bit confusing: if there's no query we just list the promoted vocabularies.
+    // If there is a query we search the items *held by* those vocabs.
     if (hasActiveQuery(request)) {
-      for {
-        // FIXME: more efficient ways of fetching promoted vocabularies?
-        parents <- findType[Vocabulary](SearchParams.empty, PageParams.empty.withoutLimit, extra = promotedFilter)
-        filter = Map("fq" -> s"$HOLDER_ID:(${parents.mapItems(_._2.id).page.mkString(" ")})")
-        result <- findType[Concept](params = params, paging = paging, extra = filter)
-      } yield Ok(views.html.vocabulary.list(result, portalVocabRoutes.searchAll(), request.watched))
+      findType[Concept](params = params, paging = paging, extra = promotedHolderFilter).map { result =>
+        Ok(views.html.vocabulary.list(result, portalVocabRoutes.searchAll(), request.watched))
+      }
     } else {
       findType[Vocabulary](params = params, paging = paging, extra = promotedFilter, sort = SearchSort.Name).map { result =>
         Ok(views.html.vocabulary.list(result, portalVocabRoutes.searchAll(), request.watched))

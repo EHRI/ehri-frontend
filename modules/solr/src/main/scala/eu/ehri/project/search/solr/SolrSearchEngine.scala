@@ -1,6 +1,6 @@
 package eu.ehri.project.search.solr
 
-import play.api.libs.json.JsString
+import play.api.libs.json.{JsString, Json}
 import play.api.libs.ws.{WSClient, WSResponse}
 import play.api.{Configuration, Logger}
 import services.ServiceConfig
@@ -12,6 +12,7 @@ import java.net.ConnectException
 import java.util.concurrent.TimeoutException
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
 
 
 /**
@@ -52,10 +53,11 @@ case class SolrSearchEngine @Inject()(
           // Solr will give it you attempt to access a core that's been unloaded.
           throw SearchEngineOffline(solrSelectUrl, new SolrServerError(response.status, response.body))
         } else if (response.status >= 400) {
-          // If we get a client error it's probably our fault so log a warning and pretend to the
-          // user that the server is offline...
+          // A client error means our request was bad, rather than Solr being offline,
+          // so report Solr's own error message
           logger.warn(s"Solr client request error: ${response.status}: ${response.body}")
-          throw SearchEngineOffline(solrSelectUrl, new SolrServerError(response.status, response.body))
+          throw Try(Json.parse(response.body)).toOption.flatMap(_.asOpt[SolrServerError])
+            .getOrElse(SolrServerError(response.status, response.body))
         }
         response
       }
