@@ -1,4 +1,4 @@
-@(item: Model, annotations: Seq[Annotation], links: Seq[Link], watched: Seq[String], dlid: Option[String], path: Seq[Model] = Seq.empty)(implicit userOpt: Option[UserProfile], request: RequestHeader, prefs: SessionPrefs, conf: AppConfig, messages: Messages, md: MarkdownRenderer, flash: Flash)
+@(item: Model, result: services.search.SearchResult[(Model, services.search.SearchHit)], action: Call, annotations: Seq[Annotation], links: Seq[Link], watched: Seq[String], dlid: Option[String], path: Seq[Model] = Seq.empty)(implicit userOpt: Option[UserProfile], request: RequestHeader, prefs: SessionPrefs, conf: AppConfig, messages: Messages, md: MarkdownRenderer, flash: Flash)
 
 @ogMeta = @{
     item match {
@@ -21,6 +21,11 @@
     @views.html.common.mainContent {
         @itemDetailsVc(item, annotations, links, watched, dlid, path)
 
-        @childItemLinkVc(item, views.Helpers.virtualUnitSearchUrl(path, item.id))
+        @if(result.page.total > 0) {
+            <section id="@item.id-child-item-search" class="child-item-search">
+                <h3>@Messages("documentaryUnit.childItems")</h3>
+                @childItemSearch(item, result, action, watched, path)
+            </section>
+        }
     }
 }

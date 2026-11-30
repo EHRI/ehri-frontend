@@ -225,33 +225,6 @@ jQuery(function ($) {
   });
 
 
-  $(".content-load a.load-in-view").on("visible", function (e) {
-    var $link = $(this),
-        $container = $link.parent(),
-        $data = $(".content-load-data", $container);
-    $link.addClass("loading");
-    $data.load(this.href, function () {
-      $link.removeClass("loading").addClass("loaded");
-      $link.hide();
-    });
-  });
-
-  function checkLoadVisibility() {
-    $(".load-in-view").not(".loading, .loaded").each(function (i) {
-      var $item = $(this);
-      if (!$item.hasClass("loading")) {
-        if (($(window).scrollTop() + $(window).height()) > $item.offset().top) {
-          $item.trigger("visible");
-        }
-      }
-    });
-  }
-
-  checkLoadVisibility();
-  $(window).scroll(function (e) {
-    checkLoadVisibility();
-  });
-
 
   // Make global search box show up when focused...
   // This could be done with plain CSS if we didn't also

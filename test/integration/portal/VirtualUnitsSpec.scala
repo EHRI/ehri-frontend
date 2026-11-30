@@ -16,6 +16,7 @@ class VirtualUnitsSpec extends IntegrationTestRunner {
       val show = FakeRequest(vuRoutes.browseVirtualCollection("vc1"))
         .withUser(privilegedUser).call()
       contentAsString(show) must contain("Virtual Collection 1")
+      contentAsString(show) must contain(vuRoutes.browseVirtualUnit("vc1", "vu1").url)
       val search = FakeRequest(vuRoutes.searchVirtualCollection("vc1"))
         .withUser(privilegedUser).call()
       contentAsString(search) must contain(vuRoutes.browseVirtualUnit("vc1", "vu1").url)
