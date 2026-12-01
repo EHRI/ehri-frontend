@@ -8,60 +8,43 @@
 
     <script type="text/javascript">
             jQuery(function ($) {
-                $(".facet-selected").select2();
+                var opts = $.extend({}, window.select2Opts || {theme: "bootstrap4"}, {width: "100%"});
+                var pageSize = 20;
 
-                $(".facet-browse").select2({
-                    minimumInputLength: 0,
-                    multiple: true,
+                $(".facet-selected").select2(opts);
+
+                var label = function (item) {
+                    var text = item.links === undefined ? item.name : item.name + " (" + item.links + ")";
+                    return $("<span>").attr("title", item.parent ? item.parent.name + " > " + item.name : item.name).text(text);
+                };
+
+                $(".facet-browse").select2($.extend({}, opts, {
                     ajax: {
-                        url: function (params) {
-                            console.log(params);
-                            return $(this).attr("data-target");
+                        url: function () {
+                            return $(this).data("target");
                         },
-                        dataType: 'json',
-                        delay: 100,
-                        data: function (params) { // page is the one-based page number tracked by Select2
-                            return {
-                                q: params.term, //search term
-                                limit: 10, // page size
-                                page: params.page // page number
-                            };
+                        dataType: "json",
+                        delay: 250,
+                        data: function (params) {
+                            return {q: params.term, limit: pageSize, page: params.page || 1};
                         },
                         processResults: function (data, params) {
-                            var more = (params.page * 10) < data.total, // whether or not there are more results available
-                                    items = data.items;
-
-                            $.each(items, function (i, e) {
-                                if (typeof e.childCount !== "undefined" && e.childCount > 0) {
-                                    items[i].children = []
-                                }
-                                if (e.links === 0) {
-                                    items[i].disabled = true;
-                                }
-                            });
-                            // notice we return the value of more so Select2 knows if more results can be loaded
-                            return {results: data.items, more: more};
+                            var page = params.page || 1;
+                            return {
+                                results: $.map(data.items, function (item) {
+                                    return $.extend({}, item, {text: item.name, disabled: item.links === 0});
+                                }),
+                                pagination: {more: page * pageSize < data.total}
+                            };
                         }
                     },
                     templateResult: function (item) {
-                        if (item.name) {
-                            var original = item;
-                            if (typeof original.parent !== "undefined" && original.parent !== null) {
-                                return "<div title ='" + original.parent.name + " > " + original.name + "'>" + original.name + " (" + original.links + ")" + "</div>";
-                            }
-                            return "<div title ='" + original.name + "'>" + original.name + " (" + original.links + ")" + "</div>";
-                        } else {
-                            return item.text;
-                        }
+                        return item.loading ? item.text : label(item);
                     },
                     templateSelection: function (item) {
-                        return item.name
-                    },
-                    escapeMarkup: function (m) {
-                        return m;
-                    } // we do not want to escape markup since we are displaying html in results
-                });
-
+                        return item.name || item.text;
+                    }
+                }));
             });
     </script>
 }
@@ -93,6 +76,7 @@
             <h4 class="facet-label">@otherPage.name</h4>
             <div class="facet-options">
                 <select
+                multiple
                 style="width: 100%;"
                 name="kw"
                 data-placeholder="@otherPage.name"

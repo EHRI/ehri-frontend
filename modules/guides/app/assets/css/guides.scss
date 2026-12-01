@@ -122,4 +122,9 @@ body.guides {
   .select2-results {
     font-size: $font-size-sm;
   }
+
+  .guide-search {
+    max-width: 30rem;
+    margin-bottom: $margin-md;
+  }
 }

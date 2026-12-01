@@ -8,8 +8,11 @@ var mapParams = {
       lng: 14.152353697237,
       zoom: 16
     },
-    RedIcon = L.Icon.Default.extend({options: {iconUrl: redIcon_URL}}),
-    redIcon = new RedIcon(),
+    redIcon = L.icon($.extend({}, L.Icon.Default.prototype.options, {
+      iconUrl: redIcon_URL,
+      iconRetinaUrl: redIcon_URL,
+      shadowUrl: null
+    })),
     $map = L.map('map'),
     $items = {},
     $bounds = [],
@@ -70,7 +73,7 @@ function addMarker(data) {
       markerProperty.icon = redIcon;
     }
 
-    $items[data.id] = L.marker(markerLocation, markerProperty).addTo($map).bindPopup('<b>' + data.name + '</b>', {
+    $items[data.id] = L.marker(markerLocation, markerProperty).addTo($map).bindPopup($("<b>").text(data.name)[0].outerHTML, {
       minWidth: 300
     });
     return $items[data.id];
@@ -110,7 +113,9 @@ function bindMarker(marker, id, linkCount) {
           $.get(jsRoutes.controllers.portal.guides.Guides.linkedDataInContext(id, VIRTUAL_UNIT).url, function (data) {
             var links = [];
             $.each(data, function (index, link) {
-              links.push('<li><a href="' + jsRoutes.controllers.portal.guides.DocumentaryUnits.browse(GUIDE_PATH, link.id).url + '">' + link.name + '</a></li>')
+              links.push($("<li>").append($("<a>")
+                  .attr("href", jsRoutes.controllers.portal.guides.DocumentaryUnits.browse(GUIDE_PATH, link.id).url)
+                  .text(link.name))[0].outerHTML)
             });
             html = $(elem.popup._contentNode).html();
             if (links.length) {
@@ -140,8 +145,8 @@ function bindMarker(marker, id, linkCount) {
 /*
  Initiate Map
  */
-L.tileLayer('http://{s}.tile.osm.org/{z}/{x}/{y}.png', {
-  attribution: '&copy; <a href="http://osm.org/copyright">OpenStreetMap</a> contributors'
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 }).addTo($map);
 
 function boundsToKm(bounds) {
