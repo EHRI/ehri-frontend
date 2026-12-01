@@ -1,43 +1,50 @@
 jQuery(function($) {
-	var resetPopover = function(elem) {
-		$("#main .popover-accesspoints").not(elem).each(function() {
-			var e = $(this);
-			if(e.data("loaded")) {
-				e.popover("hide");
-			}
-		})
-	}
-	$("#main").on('click', ".popover-accesspoints", function() {
-		var e=$(this),
-			that = this;
-		if(e.data("loaded")) {
-			return true;
-		}
-		e.data("loaded", true)
+  var routes = jsRoutes.controllers.portal.guides;
 
-		e.unbind('click');
-		e.css("cursor", "wait");
-		$.get(jsRoutes.controllers.portal.guides.Guides.linkedDataInContext(e.attr("data-target"), VIRTUAL_UNIT).url,function(d){
-			var links = []
-			if(d.length > 0) {
-				$.each(d, function(index, link) {
-					links.push('<li><a href="'+ jsRoutes.controllers.portal.guides.DocumentaryUnits.browse(GUIDE_PATH, link.id).url +'">'+ link.name+'</a></li>')
-				})
+  var hideOthers = function(elem) {
+    $(".popover-accesspoints").not(elem).filter(function() {
+      return $(this).data("loaded");
+    }).popover("hide");
+  };
 
-				var html = '<small><ul class="list-unstyled">' + links.join(" ") + '<li>';
-				if(links.length == 5) { var html = html + '<a href="'+ VIRTUAL_UNIT_ROUTE + e.attr("data-target") + '">' + (parseInt(e.attr("data-count")) - d.length) + ' more ...</a></li>'; }
-				var html = html + '</ul></small>';
-				e.popover({content: html, html: true, trigger: "click", container : "body"}).popover('show');
-				resetPopover(that)
-				e.on("click", function() { resetPopover(this); });
-				e.css("cursor", "pointer");
-			} else {
+  // Show a popover listing (up to five) documents linked to an access point
+  // within the guide, with a link to browse the rest
+  $(document).on("click", ".popover-accesspoints", function(event) {
+    event.preventDefault();
+    var $elem = $(this),
+        id = $elem.data("target"),
+        count = parseInt($elem.data("count"), 10) || 0;
 
-				if(e.find(".glyphicon-search").length > 0) {
-					e.hide();
-				}
-				e.css("cursor", "pointer");
-			}
-		});
-	});
-})
+    if ($elem.data("loaded")) {
+      hideOthers(this);
+      return;
+    }
+    $elem.data("loaded", true).css("cursor", "wait");
+
+    $.get(routes.Guides.linkedDataInContext(id, VIRTUAL_UNIT).url, function(data) {
+      $elem.css("cursor", "pointer");
+      if (data.length === 0) {
+        $elem.hide();
+        return;
+      }
+      var $list = $("<ul>", {"class": "list-unstyled"});
+      $.each(data, function(i, link) {
+        $list.append($("<li>").append($("<a>")
+            .attr("href", routes.DocumentaryUnits.browse(GUIDE_PATH, link.id).url)
+            .text(link.name)));
+      });
+      if (count > data.length) {
+        $list.append($("<li>").append($("<a>")
+            .attr("href", VIRTUAL_UNIT_ROUTE + encodeURIComponent(id))
+            .text((count - data.length) + " more...")));
+      }
+      $elem.popover({
+        content: $("<small>").append($list)[0].outerHTML,
+        html: true,
+        trigger: "click",
+        container: "body"
+      }).popover("show");
+      hideOthers($elem[0]);
+    });
+  });
+});

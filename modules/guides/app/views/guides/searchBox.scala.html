@@ -1,0 +1,16 @@
+@(action: Call, query: Option[String], placeholder: String)(implicit messages: Messages)
+
+<form role="search" action="@action" class="guide-search">
+    <div class="search-box">
+        <div class="input-group">
+            <label for="guide-search-q" class="sr-only">@placeholder</label>
+            <input type="search" id="guide-search-q" name="q" value="@query" class="form-control" placeholder="@placeholder">
+            <span class="input-group-addon">
+                <button type="submit" class="btn submit-search">
+                    <em class="fa fa-search form-control-feedback"></em>
+                    <span class="sr-only">@Messages("search")</span>
+                </button>
+            </span>
+        </div>
+    </div>
+</form>

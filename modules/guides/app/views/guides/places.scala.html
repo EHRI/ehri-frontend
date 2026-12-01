@@ -4,7 +4,7 @@
 @import play.api.libs.json._
 
 @js = {
-    <script src="//cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.3/leaflet.js"></script>
+    <script src="@controllers.portal.routes.PortalAssets.versioned("js/lib/leaflet/leaflet.js")"></script>
     <script type="text/javascript">
     templateParams = "@Html(page.params.getOrElse(""))";
     redIcon_URL = "@controllers.portal.routes.PortalAssets.versioned("img/marker-icon-red.png")";
@@ -14,7 +14,7 @@
     <script type="text/javascript" src="@controllers.portal.guides.routes.GuideAssets.versioned("js/portal-guide-map.js")"></script>
 }
 @css = {
-    <link rel="stylesheet" href="//cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.3/leaflet.css">
+    <link rel="stylesheet" href="@controllers.portal.routes.PortalAssets.versioned("js/lib/leaflet/leaflet.css")">
 }
 
 
@@ -50,12 +50,7 @@
     <article>
         <header>
             <h1>@page.name</h1>
-            <form role="form" action="@controllers.portal.guides.routes.Guides.layoutRetrieval(guide.path, page.path)">
-                <ul class="nav nav-pills nav-ehri nav-ehri-black nav-justified">
-                    <li><input class="nav-ehri nav-ehri-black nav-ehri-input" value="@params.query" name="q" placeholder="Quick Search"></li>
-                    <li><button type="submit" class="nav-ehri nav-ehri-black nav-ehri-input">Search</button></li>
-                </ul>
-            </form>
+            @views.html.guides.searchBox(controllers.portal.guides.routes.Guides.layoutRetrieval(guide.path, page.path), params.query, "Quick Search")
         </header>
         <section>
             <div id="map" style="height:400px;"></div>
