@@ -64,8 +64,7 @@ case class Data @Inject()(
   }
 
   def forward(urlPart: String): Action[AnyContent] = OptionalUserAction.async { implicit request =>
-    val url = urlPart + (if(request.rawQueryString.trim.isEmpty) "" else "?" + request.rawQueryString)
-    userDataApi.query(url).map { sr =>
+    userDataApi.query(urlPart, params = request.queryString).map { sr =>
       val result:Status = Status(sr.status)
       val rHeaders = passThroughHeaders(sr.headers)
       val ct = sr.headers.get(HeaderNames.CONTENT_TYPE)
