@@ -9,7 +9,7 @@ import play.api.libs.ws._
 import services._
 import utils.{Page, RangePage, RangeParams}
 
-import java.net.{ConnectException, URI, URL, URLEncoder}
+import java.net.{ConnectException, URI, URLEncoder}
 import java.nio.charset.StandardCharsets
 import scala.concurrent.duration.Duration
 import scala.concurrent.{ExecutionContext, Future}
@@ -177,24 +177,15 @@ trait WebServiceHelpers {
   }
 
   /**
-   * Build a URL by joining `base` with `parts` as path segments.
-   *
-   * Each part has `?` and `#` escaped so they aren't misread as the start
-   * of a query string or fragment when the joined string is parsed as a URL.
-   * The result is then round-tripped through `URI`, which takes care of
-   * percent-encoding the rest of the path/query/fragment properly.
+   * Build a URL by joining `base`, an already-encoded URL, with `parts`,
+   * which are unencoded. Slashes within parts are preserved.
    */
   protected def enc(base: String, parts: Any*): String = {
-    def escapeSegment(part: Any): String =
-      part.toString.replace("?", "%3F").replace("#", "%23")
+    val uri = URI.create(base)
+    val path = (uri.getPath +: parts.map(_.toString)).mkString("/")
 
-    val joined = (base +: parts.map(escapeSegment)).mkString("/")
-    val url: URL = URI.create(joined).toURL
-
-    new URI(
-      url.getProtocol, url.getUserInfo, url.getHost, url.getPort,
-      url.getPath, url.getQuery, url.getRef
-    ).toString
+    // The multi-argument constructor quotes any illegal characters
+    new URI(uri.getScheme, uri.getUserInfo, uri.getHost, uri.getPort, path, null, null).toString
   }
 
   private val serviceConfig = ServiceConfig("ehridata", config)
